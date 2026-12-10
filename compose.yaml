@@ -1,0 +1,45 @@
+services:
+  docling:
+    image: ghcr.io/docling-project/docling-serve-cpu@sha256:4aa5cf04cd973a27af3e220fdc3b2b13b673250faf3b7afa4712a839bd95c000
+    environment:
+      DOCLING_SERVE_MAX_SYNC_WAIT: "240"
+      DOCLING_SERVE_LOAD_MODELS_AT_BOOT: "false"
+      DOCLING_SERVE_OPTIONS_CACHE_SIZE: "1"
+      OMP_NUM_THREADS: "2"
+  qdrant:
+    image: qdrant/qdrant:v1.18.2
+    ports:
+      - "127.0.0.1:6335:6333"
+    volumes:
+      - qdrant:/qdrant/storage
+  mcp:
+    build: ./backend
+    command: ["python", "-m", "rag_lab.mcp_server"]
+    ports:
+      - "127.0.0.1:8026:8026"
+    environment: &rag_environment
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      RAG_CHAT_MODEL: ${RAG_CHAT_MODEL:-openai/gpt-4.1-mini}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-qwen/qwen3-embedding-4b}
+      RAG_QDRANT_URL: http://qdrant:6333
+      RAG_DB: /data/lab.sqlite3
+      RAG_MCP_HOST: 0.0.0.0
+    volumes:
+      - ./.runtime:/data
+    depends_on:
+      - qdrant
+  api:
+    build: ./backend
+    command: ["uvicorn", "rag_lab.api:app", "--host", "0.0.0.0", "--port", "8025"]
+    environment:
+      <<: *rag_environment
+      RAG_MCP_URL: http://mcp:8026/mcp
+      RAG_DOCLING_URL: ${RAG_DOCLING_URL:-http://docling:5001}
+    ports:
+      - "127.0.0.1:8025:8025"
+    volumes:
+      - ./.runtime:/data
+    depends_on:
+      - mcp
+volumes:
+  qdrant:
