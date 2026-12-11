@@ -108,7 +108,27 @@ O SQLite preserva a conversa inteira. Para cada chamada ao modelo, o chat envia 
 
 A API chama `retrieve_evidence` uma vez por pergunta. A ferramenta recebe `query`, `mode` (`lexical`, `semantic` ou `hybrid`) e `top_k` (1 a 50, padrão 12). Ela aplica o limite aos três rankings e devolve seus estados e o contexto selecionado. O contexto continua limitado a cinco trechos e ao orçamento de tokens. A API chama o modelo em seguida e valida os IDs das fontes citadas.
 
-Para inspecionar o serviço local, use `docker compose logs -f mcp`. O SDK Python acessa o endpoint com transporte Streamable HTTP. Em outro contêiner na rede do Compose, use a URL `http://mcp:8026/mcp`.
+### Inspecionar com o MCP Inspector
+
+Com o Compose rodando e o [exemplo de VPN](examples/vpn.md) publicado na base, abra outro terminal e execute:
+
+```sh
+npx --yes @modelcontextprotocol/inspector --server-url http://127.0.0.1:8026/mcp --transport http
+```
+
+O `npx` baixa o Inspector na primeira execução. Se estiver usando a linha Node.js 22, use a versão 22.23.4 ou posterior para o Inspector. [MCP Inspector](https://github.com/modelcontextprotocol/inspector)
+
+1. Abra no navegador o link exibido no terminal.
+2. Confira se o transporte é **Streamable HTTP** e se a URL é `http://127.0.0.1:8026/mcp`. Use **Connect** caso ainda não esteja conectado.
+3. Em **Tools → List Tools**, selecione `retrieve_evidence`.
+4. Use `Como corrigir o erro VPN-403?` no campo `query`, escolha `hybrid` em `mode` e informe `5` em `top_k`. Deixe `filters` em branco.
+5. Execute a ferramenta e confira `rankings` (resultados dos três modos), `states` (disponibilidade de cada busca) e `context` (trechos selecionados para a geração).
+
+O Inspector chama a etapa de recuperação. A chave do OpenRouter configurada no `.env` continua sendo usada pelo serviço do laboratório para gerar o embedding da consulta.
+
+### Inspecionar pelo terminal
+
+Use `docker compose logs -f mcp` para acompanhar os logs. O SDK Python acessa o endpoint com transporte Streamable HTTP. Em outro contêiner da rede do Compose, use `http://mcp:8026/mcp`.
 
 ```sh
 docker compose exec -T api python - <<'PY'
